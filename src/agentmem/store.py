@@ -533,7 +533,7 @@ class SQLiteStore:
     def purge_superseded(self, older_than: float) -> int:
         with self._tx():
             cur = self._conn.execute(
-                "DELETE FROM memories WHERE superseded_at IS NOT NULL AND superseded_at < ?", (older_than,)
+                "DELETE FROM memories WHERE superseded_at IS NOT NULL AND superseded_at <= ?", (older_than,)
             )
             self._bump()
             return cur.rowcount
