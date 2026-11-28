@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentmem"
+version = "0.1.0"
+description = "Lightweight RAG memory for AI agents: SQLite + vectors + FTS5 hybrid search, namespaces, TTL, dedup, MCP server."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["rag", "memory", "agents", "llm", "vector-search", "mcp"]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+st = ["sentence-transformers>=2.2"]
+openai = ["openai>=1.0"]
+mcp = ["mcp>=1.2"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+agentmem = "agentmem.cli:main"
+agentmem-mcp = "agentmem.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentmem"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
