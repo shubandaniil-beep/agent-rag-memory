@@ -14,8 +14,17 @@ def _payload(result):
     content = getattr(result, "content", None)
     if content is None:
         content = result[0] if isinstance(result, tuple) else result
-    texts = [json.loads(c.text) for c in content]
+    texts = []
+    for c in content:
+        try:
+            texts.append(json.loads(c.text))
+        except json.JSONDecodeError:
+            texts.append(c.text)
     return texts[0] if len(texts) == 1 else texts
+
+
+def _first(found):
+    return found if isinstance(found, dict) else found[0]
 
 
 def test_mcp_tools_roundtrip(tmp_path):
@@ -24,12 +33,29 @@ def test_mcp_tools_roundtrip(tmp_path):
 
     async def go():
         tools = {t.name for t in await server.list_tools()}
-        assert {"remember", "recall", "forget", "memory_stats"} <= tools
-        saved = _payload(await server.call_tool("remember", {"text": "API key rotates every 90 days"}))
-        mid = saved["ids"][0]
-        found = _payload(await server.call_tool("recall", {"query": "how often does the key rotate"}))
-        assert found["id"] == mid if isinstance(found, dict) else found[0]["id"] == mid
-        assert _payload(await server.call_tool("forget", {"memory_id": mid})) == {"deleted": 1}
+        assert {"remember", "recall", "get_context", "add_conversation", "update_memory", "forget",
+                "list_memories", "core_memory_get", "core_memory_set", "memory_stats"} <= tools
+
+        mid = _payload(await server.call_tool("remember", {"text": "API key rotates every 90 days"}))["ids"][0]
+        found = _first(_payload(await server.call_tool("recall", {"query": "how often does the key rotate"})))
+        assert found["id"] == mid
+
+        new_id = _payload(await server.call_tool(
+            "update_memory", {"memory_id": mid, "new_text": "API key rotates every 30 days"}
+        ))["new_id"]
+        assert not mem.get(mid).active and mem.get(new_id).active
+
+        await server.call_tool("core_memory_set", {"key": "owner", "value": "security team"})
+        ctx = _payload(await server.call_tool("get_context", {"query": "key rotation"}))
+        assert "owner: security team" in ctx and "30 days" in ctx
+
+        assert _payload(await server.call_tool("forget", {"memory_id": new_id})) == {"invalidated": new_id}
+        assert _payload(await server.call_tool("forget", {"memory_id": new_id, "hard": True})) == {"deleted": 1}
+
+        ops = _payload(await server.call_tool(
+            "add_conversation", {"messages": [{"role": "user", "content": "we deploy on Fridays"}]}
+        ))
+        assert _first(ops)["action"] == "ADD"
 
     asyncio.run(go())
     mem.close()

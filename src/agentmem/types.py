@@ -37,9 +37,19 @@ class Memory:
     source: str | None = None
     parent_id: str | None = None
     chunk_index: int = 0
+    updated_at: float | None = None
+    superseded_by: str | None = None  # id of the memory that replaced this one
+    superseded_at: float | None = None  # set when replaced or invalidated
+
+    @property
+    def active(self) -> bool:
+        return self.superseded_at is None
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "updated_at": self.updated_at,
+            "superseded_by": self.superseded_by,
+            "superseded_at": self.superseded_at,
             "id": self.id,
             "namespace": self.namespace,
             "kind": self.kind,

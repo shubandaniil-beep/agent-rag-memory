@@ -4,19 +4,25 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentmem"
-version = "0.1.0"
-description = "Lightweight RAG memory for AI agents: SQLite + vectors + FTS5 hybrid search, namespaces, TTL, dedup, MCP server."
+version = "0.2.0"
+description = "Long-term RAG memory for AI agents: hybrid search, LLM fact extraction with versioning, core memory, MCP + REST servers. One SQLite file."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
-keywords = ["rag", "memory", "agents", "llm", "vector-search", "mcp"]
+keywords = ["rag", "memory", "agents", "llm", "vector-search", "mcp", "claude"]
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 st = ["sentence-transformers>=2.2"]
 openai = ["openai>=1.0"]
+anthropic = ["anthropic>=0.80"]
 mcp = ["mcp>=1.2"]
-dev = ["pytest>=7"]
+server = ["fastapi>=0.110", "uvicorn>=0.29"]
+all = ["agentmem[st,anthropic,mcp,server]"]
+dev = ["pytest>=7", "httpx>=0.27", "fastapi>=0.110", "mcp>=1.2"]
+
+[project.urls]
+Repository = "https://github.com/shubandaniil-beep/agent-rag-memory"
 
 [project.scripts]
 agentmem = "agentmem.cli:main"
